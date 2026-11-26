@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalesTrack GeoMonitor - Multi-Akun & Rute Mingguan (Ganjil/Genap)</title>
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px;
+            padding: 0;
+            box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.18);
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            width: 295px !important;
+        }
+        .custom-div-icon {
+            background: transparent;
+            border: none;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.75; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
+        .marker-pulse {
+            animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: HALAMAN LOGIN MULTI-AKUN (ADMIN & SALES) -->
+    <!-- ===================================================================== -->
+    <div id="loginScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/20 my-auto">
+            
+            <!-- Left Branding & Quick Demo Login -->
+            <div class="lg:col-span-6 bg-gradient-to-br from-blue-600 to-indigo-700 p-6 sm:p-8 text-white flex flex-col justify-between">
+                <div>
+                    <div class="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-xs px-3.5 py-1.5 rounded-full text-xs font-semibold mb-5">
+                        <i class="fa-solid fa-route"></i> Sistem Manajemen Rute & GPS Sales
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">SalesTrack <span class="text-blue-200">GeoMonitor</span></h1>
+                    <p class="text-sm text-blue-100 mt-2 leading-relaxed">
+                        Pantau titik koordinat outlet, atur rute kunjungan harian (Senin–Minggu) dengan siklus <strong>Minggu Ganjil & Genap</strong>, serta validasi check-in lapangan secara real-time.
+                    </p>
+                </div>
+
+                <!-- 1-Click Quick Login Panel -->
+                <div class="mt-6 bg-slate-900/25 backdrop-blur-xs rounded-2xl p-4 border border-white/15">
+                    <p class="text-xs font-bold uppercase tracking-wider text-blue-200 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-amber-300"></i> Login Cepat (1-Klik Demo)
+                    </p>
+                    <div class="space-y-2">
+                        <button type="button" onclick="quickLogin('admin')" class="w-full bg-white text-slate-900 hover:bg-blue-50 p-2.5 rounded-xl flex items-center justify-between transition shadow-sm group">
+                            <div class="flex items-center gap-2.5 text-left">
+                                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">ADM</div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-900">Supervisor Pusat (Admin)</p>
+                                    <p class="text-[11px] text-slate-500">Full Akses • Atur Rute & Kelola Sales</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-right text-xs text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition"></i>
+                        </button>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                            <button type="button" onclick="quickLogin('budi')" class="bg-white/10 hover:bg-white/20 border border-white/15 p-2 rounded-xl text-left transition">
+                                <span class="text-[10px] font-bold bg-emerald-500/30 text-emerald-200 px-1.5 py-0.5 rounded">SALES 1</span>
+                                <p class="text-xs font-bold text-white mt-1 truncate">Budi Santoso</p>
+                                <p class="text-[10px] text-blue-200 truncate">Cilacap Kota</p>
+                            </button>
+                            <button type="button" onclick="quickLogin('siti')" class="bg-white/10 hover:bg-white/20 border border-white/15 p-2 rounded-xl text-left transition">
+                                <span class="text-[10px] font-bold bg-emerald-500/30 text-emerald-200 px-1.5 py-0.5 rounded">SALES 2</span>
+                                <p class="text-xs font-bold text-white mt-1 truncate">Siti Aminah</p>
+                                <p class="text-[10px] text-blue-200 truncate">Kroya & Adipala</p>
+                            </button>
+                            <button type="button" onclick="quickLogin('andi')" class="bg-white/10 hover:bg-white/20 border border-white/15 p-2 rounded-xl text-left transition">
+                                <span class="text-[10px] font-bold bg-emerald-500/30 text-emerald-200 px-1.5 py-0.5 rounded">SALES 3</span>
+                                <p class="text-xs font-bold text-white mt-1 truncate">Andi Pratama</p>
+                                <p class="text-[10px] text-blue-200 truncate">Majenang-Sidareja</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Manual Login Form -->
+            <div class="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center bg-white">
+                <div class="mb-6">
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Autentikasi Sistem</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Masuk ke Akun Anda</h2>
+                    <p class="text-xs text-slate-500 mt-1">Gunakan username & password yang terdaftar oleh Admin.</p>
+                </div>
+
+                <form onsubmit="handleManualLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="loginUsername" required placeholder="Contoh: admin, budi, siti, andi" class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                        </div>
+                    </div>
+
+                    <div id="loginErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Username atau password salah!</span>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl shadow-md shadow-blue-600/20 transition text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Dashboard
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                    <span>Kredensial Default:</span>
+                    <span class="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-700">admin/admin123 • budi/sales123</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: MAIN APPLICATION DASHBOARD -->
+    <!-- ===================================================================== -->
+    <div id="mainApp" class="hidden flex-col h-screen overflow-hidden">
+        
+        <!-- Top Navbar -->
+        <header class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between z-30 shrink-0 shadow-2xs gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm shrink-0">
+                    <i class="fa-solid fa-map-location-dot text-base sm:text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-slate-900 text-sm sm:text-base truncate">SalesTrack <span class="text-blue-600">GeoMonitor</span></h1>
+                        <span id="navRoleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide shrink-0">ADMIN</span>
+                    </div>
+                    <p id="navUserInfo" class="text-[11px] text-slate-500 truncate">Supervisor Pusat</p>
+                </div>
+            </div>
+
+            <!-- Center/Right Week Parity Indicator Badge -->
+            <div class="hidden xl:flex items-center gap-2 bg-indigo-50 border border-indigo-200/80 px-3 py-1.5 rounded-xl">
+                <i class="fa-solid fa-calendar-week text-indigo-600 text-xs"></i>
+                <span id="headerWeekParityText" class="text-xs font-bold text-indigo-950">Minggu ke-48 (MINGGU GENAP) • Kamis</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button onclick="openCheckinModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-2xs">
+                    <i class="fa-solid fa-location-check"></i>
+                    <span class="hidden sm:inline">Check-in</span>
+                </button>
+                
+                <button id="btnAddOutletHeader" onclick="openAddOutletModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-2xs">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">Tambah Outlet</span>
+                </button>
+
+                <!-- Dropdown Menu -->
+                <div class="relative" id="dropdownMenuContainer">
+                    <button onclick="toggleActionMenu()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-xl transition" title="Menu Lainnya">
+                        <i class="fa-solid fa-ellipsis-vertical px-1"></i>
+                    </button>
+                    <div id="actionMenu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-50 text-xs">
+                        <div class="px-3.5 py-2 border-b border-slate-100 xl:hidden">
+                            <p class="font-bold text-indigo-700" id="mobileWeekParityText">Minggu Genap • Kamis</p>
+                        </div>
+                        <button onclick="exportToCSV()" class="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700 flex items-center gap-2.5">
+                            <i class="fa-solid fa-file-csv text-emerald-600 w-4"></i> Export Laporan CSV
+                        </button>
+                        <button onclick="exportToJSON()" class="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700 flex items-center gap-2.5">
+                            <i class="fa-solid fa-file-code text-blue-600 w-4"></i> Export Backup JSON
+                        </button>
+                        <button id="menuResetDemoBtn" onclick="openResetConfirmModal()" class="w-full text-left px-4 py-2 hover:bg-amber-50 text-amber-700 flex items-center gap-2.5">
+                            <i class="fa-solid fa-rotate-left w-4"></i> Reset Data Demo
+                        </button>
+                        <div class="border-t border-slate-100 my-1"></div>
+                        <button onclick="logoutUser()" class="w-full text-left px-4 py-2 hover:bg-rose-50 text-rose-600 font-semibold flex items-center gap-2.5">
+                            <i class="fa-solid fa-right-from-bracket w-4"></i> Ganti Akun / Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Split Workspace -->
+        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+            
+            <!-- LEFT SIDEBAR PANEL -->
+            <aside class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-slate-200 flex flex-col h-[56vh] lg:h-full z-20 shrink-0">
+                
+                <!-- KPI Cards (4 Columns) -->
+                <div class="p-3 bg-slate-50/90 border-b border-slate-200 shrink-0">
+                    <div class="grid grid-cols-4 gap-2">
+                        <div class="bg-white p-2 rounded-xl border border-slate-200/80">
+                            <p class="text-[10px] font-medium text-slate-500">Target Rute</p>
+                            <p id="kpiTotal" class="text-base sm:text-lg font-extrabold text-slate-800">0</p>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-emerald-200/80">
+                            <p class="text-[10px] font-medium text-emerald-600">Dikunjungi</p>
+                            <p id="kpiVisited" class="text-base sm:text-lg font-extrabold text-emerald-600">0</p>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-amber-200/80">
+                            <p class="text-[10px] font-medium text-amber-600">Sisa Rute</p>
+                            <p id="kpiRemaining" class="text-base sm:text-lg font-extrabold text-amber-600">0</p>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-blue-200/80">
+                            <p class="text-[10px] font-medium text-blue-600">Capaian Rute</p>
+                            <p id="kpiProgressCard" class="text-base sm:text-lg font-extrabold text-blue-600">0%</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-2">
+                        <div class="flex-1 bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                            <div id="progressBarFill" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="kpiProgressText" class="text-[10px] font-bold text-slate-600">0%</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="flex border-b border-slate-200 px-3 pt-1.5 bg-white shrink-0 gap-1 overflow-x-auto">
+                    <button id="tabOutlets" onclick="switchSidebarTab('outlets')" class="pb-2 px-2.5 text-xs font-bold border-b-2 border-blue-600 text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-route"></i> Rute & Outlet
+                    </button>
+                    <button id="tabLogs" onclick="switchSidebarTab('logs')" class="pb-2 px-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Riwayat Check-in
+                        <span id="logBadgeCount" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                    <button id="tabUsers" onclick="switchSidebarTab('users')" class="hidden pb-2 px-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-users-gear"></i> Kelola Sales
+                    </button>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 1: RUTE KUNJUNGAN & DAFTAR OUTLET -->
+                <!-- ========================================================= -->
+                <div id="viewOutlets" class="flex-1 flex flex-col overflow-hidden">
+                    <!-- Multi-Filter Controls (Siklus Minggu, Hari, Sales, Status) -->
+                    <div class="p-2.5 border-b border-slate-200/80 bg-slate-50/60 space-y-2 shrink-0">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <!-- Filter Siklus Minggu (Ganjil/Genap) -->
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Siklus Minggu</label>
+                                <select id="filterParity" onchange="applyFilters()" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none focus:border-blue-500">
+                                    <option value="CURRENT">Minggu Ini (Otomatis)</option>
+                                    <option value="ALL">Semua Siklus (Ganjil & Genap)</option>
+                                    <option value="odd">Minggu Ganjil (W1, W3...)</option>
+                                    <option value="even">Minggu Genap (W2, W4...)</option>
+                                </select>
+                            </div>
+                            <!-- Filter Hari (Senin - Minggu) -->
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Hari Kunjungan</label>
+                                <select id="filterDay" onchange="applyFilters()" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none focus:border-blue-500">
+                                    <option value="TODAY">Hari Ini (Otomatis)</option>
+                                    <option value="ALL">Semua Hari (Senin–Minggu)</option>
+                                    <option value="Senin">Senin</option>
+                                    <option value="Selasa">Selasa</option>
+                                    <option value="Rabu">Rabu</option>
+                                    <option value="Kamis">Kamis</option>
+                                    <option value="Jumat">Jumat</option>
+                                    <option value="Sabtu">Sabtu</option>
+                                    <option value="Minggu">Minggu</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-1.5">
+                            <!-- Filter Sales (Admin bisa pilih, Sales terkunci) -->
+                            <div id="salesFilterWrapper" class="col-span-5">
+                                <select id="filterSales" onchange="applyFilters()" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700 focus:outline-none focus:border-blue-500">
+                                    <option value="ALL">Semua Sales</option>
+                                </select>
+                            </div>
+                            <!-- Filter Status -->
+                            <div id="statusFilterWrapper" class="col-span-4">
+                                <select id="filterStatus" onchange="applyFilters()" class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700 focus:outline-none focus:border-blue-500">
+                                    <option value="ALL">Semua Status</option>
+                                    <option value="visited">Dikunjungi</option>
+                                    <option value="scheduled">Terjadwal</option>
+                                    <option value="unvisited">Belum</option>
+                                </select>
+                            </div>
+                            <!-- Search Toggle / Input -->
+                            <div class="col-span-3">
+                                <button type="button" onclick="resetQuickFilters()" class="w-full h-full text-[11px] bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-600 font-medium transition" title="Tampilkan Semua Rute">
+                                    Semua
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Search Box & Toggle Polyline Route -->
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                                <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Cari kode, nama outlet / alamat..." class="w-full pl-7 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500">
+                            </div>
+                            <label class="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-lg cursor-pointer select-none shrink-0" title="Gambar garis rute berurutan di peta">
+                                <input type="checkbox" id="toggleRouteLine" checked onchange="applyFilters()" class="rounded text-indigo-600 focus:ring-0">
+                                <span class="text-[11px] font-semibold text-indigo-800">Garis Rute</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Ringkasan Rute Harian Banner (Estimasi Jarak & Urutan) -->
+                    <div id="routeSummaryBar" class="bg-indigo-600 text-white px-3 py-2 text-xs flex items-center justify-between shrink-0">
+                        <div class="flex items-center gap-2 truncate">
+                            <i class="fa-solid fa-route text-indigo-200"></i>
+                            <span id="routeSummaryText" class="font-medium truncate">Menampilkan 0 titik kunjungan</span>
+                        </div>
+                        <span id="routeTotalDistance" class="font-mono text-[11px] bg-indigo-800/80 px-2 py-0.5 rounded-md shrink-0">0.0 km</span>
+                    </div>
+
+                    <!-- Scrollable Outlet Cards -->
+                    <div id="outletListContainer" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50/50">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 2: RIWAYAT CHECK-IN KUNJUNGAN -->
+                <!-- ========================================================= -->
+                <div id="viewLogs" class="hidden flex-1 flex-col overflow-hidden">
+                    <div class="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center shrink-0">
+                        <span class="text-xs font-semibold text-slate-700">Log Aktivitas Check-in Lapangan</span>
+                        <button onclick="openCheckinModal()" class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-medium hover:bg-emerald-700 transition">+ Check-in Baru</button>
+                    </div>
+                    <div id="visitLogsContainer" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 3: KELOLA AKUN SALES (KHUSUS ADMIN) -->
+                <!-- ========================================================= -->
+                <div id="viewUsers" class="hidden flex-1 flex-col overflow-hidden">
+                    <div class="p-3 bg-indigo-50/70 border-b border-indigo-100 flex justify-between items-center shrink-0">
+                        <div>
+                            <h4 class="text-xs font-bold text-indigo-950">Manajemen Akun Tim Sales</h4>
+                            <p class="text-[11px] text-indigo-700">Tambah atau kelola akses login sales lapangan</p>
+                        </div>
+                        <button onclick="openAddUserModal()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-semibold transition">
+                            + Akun Sales
+                        </button>
+                    </div>
+                    <div id="userListContainer" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANEL: INTERACTIVE LEAFLET MAP -->
+            <main class="flex-1 relative h-[44vh] lg:h-full bg-slate-200">
+                <div id="map" class="w-full h-full z-10"></div>
+
+                <!-- Banner Mode Pilih Koordinat dari Peta -->
+                <div id="pickLocationBanner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+                    <span class="flex h-3 w-3 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+                    </span>
+                    <span class="text-xs font-medium">Klik lokasi pada peta untuk mengambil koordinat outlet</span>
+                    <button onclick="cancelPickLocation()" class="text-xs bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded-lg">Batal</button>
+                </div>
+
+                <!-- Floating Map Controls (Top Right) -->
+                <div class="absolute top-3 right-3 z-20 flex flex-col gap-2">
+                    <button onclick="fitAllMarkers()" class="bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl shadow-md border border-slate-200 text-xs font-semibold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-expand text-blue-600"></i>
+                        <span class="hidden sm:inline">Fokus Semua Titik</span>
+                    </button>
+                    <button onclick="locateUserOnMap()" class="bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl shadow-md border border-slate-200 text-xs font-semibold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-location-crosshairs text-emerald-600"></i>
+                        <span class="hidden sm:inline">GPS Saya</span>
+                    </button>
+                </div>
+
+                <!-- Map Legend (Bottom Right) -->
+                <div class="absolute bottom-5 right-3 z-20 bg-white/95 backdrop-blur-xs p-3 rounded-xl shadow-md border border-slate-200 text-[11px]">
+                    <p class="font-bold text-slate-800 mb-1.5">Legenda Peta & Rute</p>
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block ring-2 ring-emerald-200"></span>
+                            <span class="text-slate-600">Sudah Dikunjungi</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-amber-500 inline-block ring-2 ring-amber-200"></span>
+                            <span class="text-slate-600">Terjadwal</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-500 inline-block ring-2 ring-rose-200"></span>
+                            <span class="text-slate-600">Belum Dikunjungi</span>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1 border-t border-slate-100">
+                            <span class="w-4 border-t-2 border-dashed border-indigo-600 inline-block"></span>
+                            <span class="text-indigo-700 font-semibold">Jalur Urutan Rute</span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: TAMBAH / EDIT OUTLET & JADWAL RUTE (ADMIN) -->
+    <!-- ===================================================================== -->
+    <div id="outletModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 id="outletModalTitle" class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-store text-blue-600"></i> Tambah Outlet & Jadwal Rute
+                </h3>
+                <button onclick="closeOutletModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="outletForm" onsubmit="saveOutlet(event)" class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="outletId">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-4">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Outlet *</label>
+                        <div class="flex gap-1">
+                            <input type="text" id="outletCode" required placeholder="OUT-001" class="w-full px-2.5 py-2 text-xs sm:text-sm font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500">
+                            <button type="button" onclick="generateAutoOutletCodeInput()" class="px-2.5 py-2 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition shrink-0" title="Generate Kode Otomatis">
+                                Auto
+                            </button>
+                        </div>
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Outlet / Toko *</label>
+                        <input type="text" id="outletName" required placeholder="Contoh: Toko Sumber Rejeki" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pemilik / PIC *</label>
+                        <input type="text" id="outletOwner" required placeholder="Contoh: Bpk. Hendra" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <!-- Assignment Sales & Jadwal Rute Mingguan -->
+                <div class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-100 space-y-3">
+                    <p class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-check text-indigo-600"></i> Pengaturan Rute Kunjungan Sales
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Sales Penanggung Jawab *</label>
+                            <select id="outletSalesUsername" required class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-indigo-500">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Hari Kunjungan *</label>
+                            <select id="outletVisitDay" required class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-indigo-500">
+                                <option value="Senin">Senin</option>
+                                <option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option>
+                                <option value="Kamis">Kamis</option>
+                                <option value="Jumat">Jumat</option>
+                                <option value="Sabtu">Sabtu</option>
+                                <option value="Minggu">Minggu</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Siklus Minggu *</label>
+                            <select id="outletWeekParity" required class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-indigo-500">
+                                <option value="both">Setiap Minggu (Ganjil & Genap)</option>
+                                <option value="odd">Minggu Ganjil (W1, W3...)</option>
+                                <option value="even">Minggu Genap (W2, W4...)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Urutan Rute (Stop #) *</label>
+                            <input type="number" id="outletRouteOrder" min="1" max="50" value="1" required class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status Kunjungan</label>
+                        <select id="outletStatus" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-blue-500">
+                            <option value="unvisited">Belum Dikunjungi</option>
+                            <option value="scheduled">Terjadwal</option>
+                            <option value="visited">Sudah Dikunjungi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap *</label>
+                        <input type="text" id="outletAddress" required placeholder="Jl. Ahmad Yani No. 12, Cilacap" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <!-- Koordinat Section -->
+                <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-100 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-blue-900"><i class="fa-solid fa-location-dot mr-1"></i> Titik Koordinat Peta</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="getCurrentGPSForOutlet()" class="text-[11px] bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-medium transition">
+                                <i class="fa-solid fa-crosshairs mr-1"></i> GPS Saat Ini
+                            </button>
+                            <button type="button" onclick="startPickLocationFromMap()" class="text-[11px] bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg font-medium transition">
+                                <i class="fa-solid fa-map-pin mr-1"></i> Pilih di Peta
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Latitude *</label>
+                            <input type="number" step="any" id="outletLat" required class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Longitude *</label>
+                            <input type="number" step="any" id="outletLng" required class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeOutletModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition">Simpan Outlet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: CHECK-IN KUNJUNGAN SALES -->
+    <!-- ===================================================================== -->
+    <div id="checkinModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-emerald-50/80">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Check-in Kunjungan Lapangan
+                </h3>
+                <button onclick="closeCheckinModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="checkinForm" onsubmit="submitCheckin(event)" class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Outlet Kunjungan *</label>
+                    <select id="checkinOutletId" onchange="onCheckinOutletChange()" required class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-emerald-500">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sales</label>
+                        <input type="text" id="checkinSalesName" readonly class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-100 text-slate-600 border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status Kunjungan *</label>
+                        <select id="checkinStatus" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-emerald-500">
+                            <option value="visited">Sudah Dikunjungi (Selesai)</option>
+                            <option value="scheduled">Terjadwal Ulang</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Hasil Kunjungan *</label>
+                    <textarea id="checkinNotes" rows="3" required placeholder="Contoh: Stok terisi, display rapi, kondisi toko ramai..." class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+
+                <!-- Foto Absen di Outlet -->
+                <div class="bg-emerald-50/60 p-3 rounded-xl border border-emerald-200/80 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-camera text-emerald-600"></i> Foto Absen / Selfie di Outlet <span class="text-rose-500">*</span>
+                        </label>
+                        <button type="button" id="btnRemoveCheckinPhoto" onclick="clearCheckinPhoto()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">
+                            <i class="fa-solid fa-trash-can mr-0.5"></i> Hapus Foto
+                        </button>
+                    </div>
+
+                    <input type="file" id="checkinPhotoInput" accept="image/*" capture="environment" onchange="handleCheckinPhotoChange(event)" class="hidden">
+
+                    <div id="checkinPhotoDropzone" onclick="document.getElementById('checkinPhotoInput').click()" class="border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-white rounded-xl p-3 text-center cursor-pointer transition">
+                        <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-1.5">
+                            <i class="fa-solid fa-camera-retro text-sm"></i>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-700">Ambil Foto Kamera / Pilih Gambar</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Bukti kehadiran sales di depan lokasi outlet</p>
+                    </div>
+
+                    <div id="checkinPhotoPreviewWrapper" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                        <img id="checkinPhotoPreview" src="" alt="Preview Foto Absen" class="w-full h-44 object-cover">
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2.5 flex items-center justify-between text-white">
+                            <span id="checkinPhotoWatermark" class="text-[10px] font-mono"><i class="fa-solid fa-clock mr-1"></i>Terlampir</span>
+                            <button type="button" onclick="document.getElementById('checkinPhotoInput').click()" class="text-[10px] bg-white/20 hover:bg-white/30 backdrop-blur-xs px-2 py-1 rounded-lg font-semibold">
+                                Ganti Foto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Validasi GPS -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-700">Validasi Koordinat GPS</p>
+                        <p id="checkinGpsInfo" class="text-[11px] text-slate-500 font-mono mt-0.5">Menggunakan koordinat outlet</p>
+                    </div>
+                    <button type="button" onclick="verifyCheckinGPS()" class="text-xs bg-white hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg font-semibold text-slate-700 transition shrink-0">
+                        <i class="fa-solid fa-satellite-dish text-emerald-600 mr-1"></i> Cek GPS
+                    </button>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeCheckinModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition">
+                        <i class="fa-solid fa-check mr-1"></i> Simpan Check-in
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: TAMBAH AKUN SALES BARU (KHUSUS ADMIN) -->
+    <!-- ===================================================================== -->
+    <div id="userModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-indigo-50">
+                <h3 class="font-bold text-indigo-950 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-indigo-600"></i> Tambah Akun Sales Baru
+                </h3>
+                <button onclick="closeAddUserModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="saveNewSalesUser(event)" class="p-5 space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Sales *</label>
+                    <input type="text" id="newUserName" required placeholder="Contoh: Rina Marlina" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Username Login *</label>
+                        <input type="text" id="newUserUsername" required placeholder="rina" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                        <input type="text" id="newUserPassword" required value="sales123" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Area / Wilayah Tugas *</label>
+                    <input type="text" id="newUserArea" required placeholder="Contoh: Area Maos & Kesugihan" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddUserModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl">Buat Akun Sales</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: DETAIL OUTLET -->
+    <!-- ===================================================================== -->
+    <div id="detailModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-sm">Detail Outlet & Jadwal Rute</h3>
+                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="detailModalBody" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: KONFIRMASI AKSI -->
+    <!-- ===================================================================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h4 id="confirmTitle" class="font-bold text-slate-800 text-base">Konfirmasi Tindakan</h4>
+                <p id="confirmMessage" class="text-xs text-slate-500 mt-1">Apakah Anda yakin ingin melanjutkan?</p>
+            </div>
+            <div class="flex gap-2 justify-center pt-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
+                <button id="confirmActionBtn" class="flex-1 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 6: LIGHTBOX PREVIEW FOTO ABSEN -->
+    <!-- ===================================================================== -->
+    <div id="photoLightboxModal" onclick="closePhotoLightbox()" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div class="min-w-0">
+                    <h4 id="lightboxTitle" class="font-bold text-slate-800 text-xs sm:text-sm truncate">Foto Absen Outlet</h4>
+                    <p id="lightboxSubtitle" class="text-[11px] text-slate-500 truncate">-</p>
+                </div>
+                <button onclick="closePhotoLightbox()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="bg-slate-900 flex items-center justify-center max-h-[70vh] overflow-hidden">
+                <img id="lightboxImage" src="" alt="Bukti Foto Absen" class="w-full h-auto max-h-[70vh] object-contain">
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT CORE ENGINE -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * KONSTANTA STORAGE & DATA DEFAULT
+         */
+        const STORAGE_KEYS = {
+            USERS: 'salestrack_users_v2',
+            OUTLETS: 'salestrack_outlets_v2',
+            LOGS: 'salestrack_logs_v2',
+            SESSION: 'salestrack_active_session_v2'
+        };
+
+        const DEFAULT_USERS = [
+            { username: 'admin', password: 'sales123', role: 'admin', name: 'Supervisor Pusat', area: 'Seluruh Wilayah Cilacap' },
+            { username: 'budi', password: 'sales123', role: 'sales', name: 'Budi Santoso', area: 'Cilacap Kota & Teluk Penyu' },
+            { username: 'siti', password: 'sales123', role: 'sales', name: 'Siti Aminah', area: 'Kroya, Adipala & Maos' },
+            { username: 'andi', password: 'sales123', role: 'sales', name: 'Andi Pratama', area: 'Majenang, Sidareja & Jeruklegi' }
+        ];
+        // Pastikan password admin sesuai spesifikasi: admin / admin123
+        DEFAULT_USERS[0].password = 'admin123';
+
+        /**
+         * 16 DATA DEMO OUTLET REALISTIS DI AREA CILACAP & SEKITARNYA
+         * Terdistribusi ke Budi, Siti, Andi, tersebar Senin-Sabtu, dan Minggu Ganjil / Genap / Both
+         */
+        const DEFAULT_OUTLETS = [
+            // --- SALES 1: BUDI SANTOSO (CILACAP KOTA & KESUGIHAN) ---
+            {
+                id: 'OUT-01', code: 'OUT-001', name: 'Toko Sumber Rejeki Sidakaya', owner: 'Bpk. Hendra Wijaya',
+                salesUsername: 'budi', visitDay: 'Kamis', weekParity: 'both', routeOrder: 1,
+                address: 'Jl. Jend. Ahmad Yani No. 42, Sidakaya, Cilacap Selatan',
+                lat: -7.7265, lng: 109.0094, status: 'visited', lastVisit: '2026-11-26 08:45',
+                lastNotes: 'Repeat order 12 dus produk utama. Pembayaran lunas.'
+            },
+            {
+                id: 'OUT-02', code: 'OUT-002', name: 'Agen Sembako Teluk Penyu', owner: 'Ibu Ratna Sari',
+                salesUsername: 'budi', visitDay: 'Kamis', weekParity: 'even', routeOrder: 2,
+                address: 'Jl. Pasir Emas No. 15, Cilacap Selatan',
+                lat: -7.7345, lng: 109.0218, status: 'visited', lastVisit: '2026-11-26 10:15',
+                lastNotes: 'Kunjungan Minggu Genap. Cek display kulkas & tambah stok.'
+            },
+            {
+                id: 'OUT-03', code: 'OUT-003', name: 'Minimarket Sari Rasa Gumilir', owner: 'Bpk. Supriyanto',
+                salesUsername: 'budi', visitDay: 'Kamis', weekParity: 'both', routeOrder: 3,
+                address: 'Jl. Tentara Pelajar No. 112, Gumilir, Cilacap Utara',
+                lat: -7.6882, lng: 109.0351, status: 'scheduled', lastVisit: '2026-11-19 11:00',
+                lastNotes: 'Jadwal kunjungan siang ini setelah istirahat.'
+            },
+            {
+                id: 'OUT-04', code: 'OUT-004', name: 'Grosir Maju Jaya Gunungsimping', owner: 'Koh Ahong',
+                salesUsername: 'budi', visitDay: 'Kamis', weekParity: 'odd', routeOrder: 2,
+                address: 'Jl. Gatot Subroto No. 88, Gunungsimping, Cilacap Tengah',
+                lat: -7.7078, lng: 109.0185, status: 'unvisited', lastVisit: '2026-11-19 09:30',
+                lastNotes: 'Khusus rute Minggu Ganjil (W1, W3...).'
+            },
+            {
+                id: 'OUT-05', code: 'OUT-005', name: 'Toko Berkah Tritih Kulon', owner: 'Ibu Nurul Hidayah',
+                salesUsername: 'budi', visitDay: 'Senin', weekParity: 'both', routeOrder: 1,
+                address: 'Jl. Nusantara No. 54, Tritih Kulon, Cilacap Utara',
+                lat: -7.6742, lng: 109.0265, status: 'visited', lastVisit: '2026-11-23 09:20',
+                lastNotes: 'Stok aman untuk 1 minggu ke depan.'
+            },
+            {
+                id: 'OUT-06', code: 'OUT-006', name: 'Swalayan Mandiri Kesugihan', owner: 'Bpk. Wagiman',
+                salesUsername: 'budi', visitDay: 'Jumat', weekParity: 'even', routeOrder: 1,
+                address: 'Jl. Raya Kesugihan No. 75, Kec. Kesugihan, Cilacap',
+                lat: -7.6695, lng: 109.1152, status: 'unvisited', lastVisit: '2026-11-13 14:00',
+                lastNotes: 'Persiapan pengiriman promo Jumat Minggu Genap.'
+            },
+
+            // --- SALES 2: SITI AMINAH (KROYA, ADIPALA & MAOS) ---
+            {
+                id: 'OUT-07', code: 'OUT-007', name: 'Swalayan Karya Mandiri Kroya', owner: 'Ibu Dewi Lestari',
+                salesUsername: 'siti', visitDay: 'Kamis', weekParity: 'both', routeOrder: 1,
+                address: 'Jl. Jend. Sudirman No. 19, Bajing, Kec. Kroya, Cilacap',
+                lat: -7.6324, lng: 109.2468, status: 'visited', lastVisit: '2026-11-26 09:10',
+                lastNotes: 'Order besar dikirim armada besok pagi.'
+            },
+            {
+                id: 'OUT-08', code: 'OUT-008', name: 'Toko Kelontong Sejahtera Adipala', owner: 'Bpk. Slamet Riyadi',
+                salesUsername: 'siti', visitDay: 'Kamis', weekParity: 'even', routeOrder: 2,
+                address: 'Jl. Laut No. 33, Kec. Adipala, Cilacap',
+                lat: -7.6791, lng: 109.1524, status: 'scheduled', lastVisit: '2026-11-12 10:40',
+                lastNotes: 'Rute Minggu Genap area Adipala.'
+            },
+            {
+                id: 'OUT-09', code: 'OUT-009', name: 'Agen Sembako Maos Kidul', owner: 'Bpk. Darmawan',
+                salesUsername: 'siti', visitDay: 'Kamis', weekParity: 'both', routeOrder: 3,
+                address: 'Jl. Raya Maos No. 8, Kec. Maos, Cilacap',
+                lat: -7.6185, lng: 109.1412, status: 'unvisited', lastVisit: '2026-11-19 13:15',
+                lastNotes: 'Titik terakhir rute hari Kamis.'
+            },
+            {
+                id: 'OUT-10', code: 'OUT-010', name: 'Grosir Pasar Kroya Timur', owner: 'Hj. Fatimah',
+                salesUsername: 'siti', visitDay: 'Selasa', weekParity: 'odd', routeOrder: 1,
+                address: 'Kompleks Pasar Kroya Blok B, Kec. Kroya',
+                lat: -7.6368, lng: 109.2541, status: 'visited', lastVisit: '2026-11-17 08:50',
+                lastNotes: 'Rute khusus Minggu Ganjil.'
+            },
+            {
+                id: 'OUT-11', code: 'OUT-011', name: 'Mini Mart Sampang Permai', owner: 'Bpk. Eko Prasetyo',
+                salesUsername: 'siti', visitDay: 'Sabtu', weekParity: 'both', routeOrder: 1,
+                address: 'Jl. Tugu Barat No. 21, Kec. Sampang, Cilacap',
+                lat: -7.5654, lng: 109.2015, status: 'unvisited', lastVisit: '2026-11-21 10:00',
+                lastNotes: 'Kunjungan rutin akhir pekan.'
+            },
+
+            // --- SALES 3: ANDI PRATAMA (JERUKLEGI, SIDAREJA & MAJENANG) ---
+            {
+                id: 'OUT-12', code: 'OUT-012', name: 'Agen Sembako Mandiri Jeruklegi', owner: 'Bpk. Taufik Hidayat',
+                salesUsername: 'andi', visitDay: 'Kamis', weekParity: 'both', routeOrder: 1,
+                address: 'Jl. Raya Jeruklegi - Wangon No. 14, Jeruklegi',
+                lat: -7.6215, lng: 109.0241, status: 'visited', lastVisit: '2026-11-26 08:30',
+                lastNotes: 'Start rute pagi dari Jeruklegi, order 6 karton.'
+            },
+            {
+                id: 'OUT-13', code: 'OUT-013', name: 'Toko Rizky Jaya Kawunganten', owner: 'Ibu Sri Wahyuni',
+                salesUsername: 'andi', visitDay: 'Kamis', weekParity: 'even', routeOrder: 2,
+                address: 'Jl. Raya Kawunganten No. 45, Kec. Kawunganten',
+                lat: -7.6198, lng: 108.9045, status: 'scheduled', lastVisit: '2026-11-12 11:20',
+                lastNotes: 'Kunjungan Minggu Genap jalur barat.'
+            },
+            {
+                id: 'OUT-14', code: 'OUT-014', name: 'Swalayan Prima Sidareja', owner: 'Bpk. Gunawan',
+                salesUsername: 'andi', visitDay: 'Kamis', weekParity: 'both', routeOrder: 3,
+                address: 'Jl. Jend. Sudirman No. 67, Kec. Sidareja, Cilacap',
+                lat: -7.4845, lng: 108.7921, status: 'unvisited', lastVisit: '2026-11-19 14:10',
+                lastNotes: 'Target penagihan & pengambilan PO baru.'
+            },
+            {
+                id: 'OUT-15', code: 'OUT-015', name: 'Grosir Sumber Makmur Majenang', owner: 'Bpk. H. Ridwan',
+                salesUsername: 'andi', visitDay: 'Rabu', weekParity: 'both', routeOrder: 1,
+                address: 'Jl. Diponegoro No. 102, Kec. Majenang, Cilacap',
+                lat: -7.2985, lng: 108.7642, status: 'visited', lastVisit: '2026-11-25 10:15',
+                lastNotes: 'Order rutin mingguan berjalan lancar.'
+            },
+            {
+                id: 'OUT-16', code: 'OUT-016', name: 'Toko Harapan Baru Cipari', owner: 'Ibu Yanti',
+                salesUsername: 'andi', visitDay: 'Rabu', weekParity: 'odd', routeOrder: 2,
+                address: 'Jl. Raya Cipari No. 29, Kec. Cipari, Cilacap',
+                lat: -7.4312, lng: 108.7755, status: 'unvisited', lastVisit: '2026-11-18 13:45',
+                lastNotes: 'Jadwal Minggu Ganjil setelah dari Majenang.'
+            }
+        ];
+
+        const DEFAULT_LOGS = [
+            {
+                id: 'LOG-201', outletId: 'OUT-02', outletCode: 'OUT-002', outletName: 'Agen Sembako Teluk Penyu',
+                salesUsername: 'budi', salesName: 'Budi Santoso', status: 'visited',
+                timestamp: '2026-11-26 10:15',
+                notes: 'Kunjungan Minggu Genap. Cek display kulkas & tambah stok.',
+                gpsVerified: 'Akurat (9m dari titik outlet)'
+            },
+            {
+                id: 'LOG-202', outletId: 'OUT-07', outletCode: 'OUT-007', outletName: 'Swalayan Karya Mandiri Kroya',
+                salesUsername: 'siti', salesName: 'Siti Aminah', status: 'visited',
+                timestamp: '2026-11-26 09:10',
+                notes: 'Kunjungan rutin berjalan lancar, stok aman untuk minggu ini.',
+                gpsVerified: 'Akurat (14m dari titik outlet)'
+            },
+            {
+                id: 'LOG-203', outletId: 'OUT-01', outletCode: 'OUT-001', outletName: 'Toko Sumber Rejeki Sidakaya',
+                salesUsername: 'budi', salesName: 'Budi Santoso', status: 'visited',
+                timestamp: '2026-11-26 08:45',
+                notes: 'Repeat kunjungan rutin, koordinasi dengan pemilik toko.',
+                gpsVerified: 'Akurat (11m dari titik outlet)'
+            },
+            {
+                id: 'LOG-204', outletId: 'OUT-12', outletCode: 'OUT-012', outletName: 'Agen Sembako Mandiri Jeruklegi',
+                salesUsername: 'andi', salesName: 'Andi Pratama', status: 'visited',
+                timestamp: '2026-11-26 08:30',
+                notes: 'Start rute pagi dari Jeruklegi, pengecekan rak produk.',
+                gpsVerified: 'Akurat (7m dari titik outlet)'
+            }
+        ];
+
+        // State Runtime
+        let users = [];
+        let outlets = [];
+        let visitLogs = [];
+        let currentUser = null;
+
+        let map = null;
+        let markersLayer = null;
+        let routePolylineLayer = null;
+        let markerObjects = {};
+        let userLocationMarker = null;
+        let isPickingLocation = false;
+        let activeCheckinCoords = null;
+        let activeCheckinPhotoData = null;
+
+        // Info Kalender Otomatis (ISO Week & Hari Ini)
+        const HARI_INDONESIA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const currentCalendarInfo = getCalendarWeekInfo(new Date());
+
+        /**
+         * DETEKSI OTOMATIS ISO WEEK NUMBER (GANJIL/GENAP) & HARI BERJALAN
+         */
+        function getCalendarWeekInfo(dateObj) {
+            const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            const isEven = weekNo % 2 === 0;
+            const dayName = HARI_INDONESIA[dateObj.getDay()];
+
+            return {
+                weekNumber: weekNo,
+                parity: isEven ? 'even' : 'odd',
+                parityLabel: isEven ? 'MINGGU GENAP' : 'MINGGU GANJIL',
+                dayName: dayName
+            };
+        }
+
+        /**
+         * INITIALIZATION
+         */
+        window.onload = function() {
+            loadAllStorage();
+            updateHeaderCalendarBadges();
+
+            // Cek apakah ada sesi login aktif
+            const savedSession = localStorage.getItem(STORAGE_KEYS.SESSION);
+            if (savedSession) {
+                try {
+                    const parsed = JSON.parse(savedSession);
+                    const validUser = users.find(u => u.username === parsed.username);
+                    if (validUser) {
+                        loginSuccess(validUser);
+                    }
+                } catch (e) {
+                    localStorage.removeItem(STORAGE_KEYS.SESSION);
+                }
+            }
+
+            document.addEventListener('click', function(e) {
+                const container = document.getElementById('dropdownMenuContainer');
+                if (container && !container.contains(e.target)) {
+                    document.getElementById('actionMenu').classList.add('hidden');
+                }
+            });
+        };
+
+        function loadAllStorage() {
+            try {
+                users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || JSON.parse(JSON.stringify(DEFAULT_USERS));
+                outlets = JSON.parse(localStorage.getItem(STORAGE_KEYS.OUTLETS)) || JSON.parse(JSON.stringify(DEFAULT_OUTLETS));
+                visitLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS)) || JSON.parse(JSON.stringify(DEFAULT_LOGS));
+
+                // Migrasi otomatis kode outlet untuk data lama di LocalStorage jika belum memiliki properti `code`
+                let needsSave = false;
+                outlets.forEach((o, index) => {
+                    if (!o.code || String(o.code).trim() === '') {
+                        o.code = 'OUT-' + String(index + 1).padStart(3, '0');
+                        needsSave = true;
+                    }
+                });
+                visitLogs.forEach(log => {
+                    if (!log.outletCode) {
+                        const matched = outlets.find(o => o.id === log.outletId);
+                        log.outletCode = matched ? matched.code : 'OUT-000';
+                        needsSave = true;
+                    }
+                });
+
+                if (needsSave || !localStorage.getItem(STORAGE_KEYS.OUTLETS)) {
+                    saveAllStorage();
+                }
+            } catch (e) {
+                users = [...DEFAULT_USERS];
+                outlets = [...DEFAULT_OUTLETS];
+                visitLogs = [...DEFAULT_LOGS];
+            }
+        }
+
+        function saveAllStorage() {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            localStorage.setItem(STORAGE_KEYS.OUTLETS, JSON.stringify(outlets));
+            localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(visitLogs));
+        }
+
+        function updateHeaderCalendarBadges() {
+            const text = `Minggu ke-${currentCalendarInfo.weekNumber} (${currentCalendarInfo.parityLabel}) • ${currentCalendarInfo.dayName}`;
+            document.getElementById('headerWeekParityText').textContent = text;
+            document.getElementById('mobileWeekParityText').textContent = text;
+        }
+
+        /**
+         * SISTEM LOGIN & HAK AKSES (ADMIN VS SALES)
+         */
+        function quickLogin(username) {
+            const found = users.find(u => u.username === username);
+            if (found) {
+                loginSuccess(found);
+                showToast(`Selamat datang, ${found.name}!`, 'success');
+            }
+        }
+
+        function handleManualLogin(e) {
+            e.preventDefault();
+            const uname = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const pass = document.getElementById('loginPassword').value;
+            const errEl = document.getElementById('loginErrorMsg');
+
+            const found = users.find(u => u.username.toLowerCase() === uname && u.password === pass);
+            if (!found) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            loginSuccess(found);
+            showToast(`Login berhasil sebagai ${found.name}`, 'success');
+        }
+
+        function loginSuccess(user) {
+            currentUser = user;
+            localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ username: user.username }));
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            const mainApp = document.getElementById('mainApp');
+            mainApp.classList.remove('hidden');
+            mainApp.classList.add('flex');
+
+            // Setup UI berdasarkan Role (Admin vs Sales)
+            const roleBadge = document.getElementById('navRoleBadge');
+            const userInfo = document.getElementById('navUserInfo');
+            const btnAddOutlet = document.getElementById('btnAddOutletHeader');
+            const tabUsers = document.getElementById('tabUsers');
+            const menuReset = document.getElementById('menuResetDemoBtn');
+            const salesFilterWrapper = document.getElementById('salesFilterWrapper');
+            const statusFilterWrapper = document.getElementById('statusFilterWrapper');
+
+            userInfo.textContent = `${user.name} • ${user.area || ''}`;
+
+            if (user.role === 'admin') {
+                roleBadge.textContent = 'ADMIN';
+                roleBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide bg-indigo-100 text-indigo-700 shrink-0';
+                btnAddOutlet.classList.remove('hidden');
+                tabUsers.classList.remove('hidden');
+                menuReset.classList.remove('hidden');
+                salesFilterWrapper.classList.remove('hidden');
+                statusFilterWrapper.className = 'col-span-4';
+            } else {
+                roleBadge.textContent = 'SALES';
+                roleBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide bg-emerald-100 text-emerald-700 shrink-0';
+                btnAddOutlet.classList.add('hidden');
+                tabUsers.classList.add('hidden');
+                menuReset.classList.add('hidden');
+                salesFilterWrapper.classList.add('hidden');
+                statusFilterWrapper.className = 'col-span-9';
+            }
+
+            // Reset tab ke Rute & Outlet
+            switchSidebarTab('outlets');
+
+            // Set default filter ke Minggu Ini & Hari Ini
+            document.getElementById('filterParity').value = 'CURRENT';
+            document.getElementById('filterDay').value = 'TODAY';
+
+            // Inisialisasi Peta jika belum ada
+            if (!map) {
+                initMap();
+            } else {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
+
+            populateSalesSelectors();
+            renderAll();
+            setTimeout(() => fitAllMarkers(), 250);
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem(STORAGE_KEYS.SESSION);
+            document.getElementById('actionMenu').classList.add('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('flex');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        /**
+         * INISIALISASI PETA LEAFLET.JS
+         */
+        function initMap() {
+            map = L.map('map', { zoomControl: false }).setView([-7.6500, 109.0500], 11);
+            L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            routePolylineLayer = L.layerGroup().addTo(map);
+            markersLayer = L.layerGroup().addTo(map);
+
+            map.on('click', function(e) {
+                if (isPickingLocation) {
+                    const lat = e.latlng.lat.toFixed(6);
+                    const lng = e.latlng.lng.toFixed(6);
+                    document.getElementById('outletLat').value = lat;
+                    document.getElementById('outletLng').value = lng;
+
+                    isPickingLocation = false;
+                    document.getElementById('pickLocationBanner').classList.add('hidden');
+                    document.getElementById('map').style.cursor = '';
+                    document.getElementById('outletModal').classList.remove('hidden');
+                    showToast(`Koordinat dipilih: ${lat}, ${lng}`, 'success');
+                }
+            });
+        }
+
+        /**
+         * CUSTOM MARKER BERNOMOR URUT RUTE (1, 2, 3...)
+         */
+        function createNumberedRouteMarker(status, routeOrder) {
+            let bgColor = 'bg-rose-600';
+            let ringColor = 'bg-rose-400';
+
+            if (status === 'visited') {
+                bgColor = 'bg-emerald-600';
+                ringColor = 'bg-emerald-400';
+            } else if (status === 'scheduled') {
+                bgColor = 'bg-amber-500';
+                ringColor = 'bg-amber-300';
+            }
+
+            return L.divIcon({
+                className: 'custom-div-icon',
+                html: `
+                    <div class="relative flex items-center justify-center w-9 h-9">
+                        <span class="absolute w-full h-full rounded-full ${ringColor} opacity-35"></span>
+                        <div class="relative w-7 h-7 rounded-full ${bgColor} border-2 border-white shadow-lg flex items-center justify-center text-white font-extrabold text-xs">
+                            ${routeOrder || '•'}
+                        </div>
+                    </div>
+                `,
+                iconSize: [36, 36],
+                iconAnchor: [18, 18],
+                popupAnchor: [0, -18]
+            });
+        }
+
+        /**
+         * RENDER UTAMA & FILTERING (ROLE + SIKLUS GANJIL/GENAP + HARI + SALES)
+         */
+        function renderAll() {
+            if (!currentUser) return;
+            populateSalesSelectors();
+            applyFilters();
+            renderVisitLogs();
+            if (currentUser.role === 'admin') {
+                renderUsersList();
+            }
+        }
+
+        function populateSalesSelectors() {
+            const salesUsers = users.filter(u => u.role === 'sales');
+            const filterSelect = document.getElementById('filterSales');
+            const prevFilter = filterSelect.value;
+
+            filterSelect.innerHTML = '<option value="ALL">Semua Sales</option>';
+            salesUsers.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.username;
+                opt.textContent = s.name;
+                filterSelect.appendChild(opt);
+            });
+            if (salesUsers.some(s => s.username === prevFilter)) {
+                filterSelect.value = prevFilter;
+            }
+
+            // Dropdown di Modal Tambah/Edit Outlet
+            const modalSalesSelect = document.getElementById('outletSalesUsername');
+            if (modalSalesSelect) {
+                modalSalesSelect.innerHTML = salesUsers.map(s => `<option value="${s.username}">${escapeHtml(s.name)} (${escapeHtml(s.area || '')})</option>`).join('');
+            }
+        }
+
+        function resetQuickFilters() {
+            document.getElementById('filterParity').value = 'ALL';
+            document.getElementById('filterDay').value = 'ALL';
+            if (currentUser.role === 'admin') {
+                document.getElementById('filterSales').value = 'ALL';
+            }
+            document.getElementById('filterStatus').value = 'ALL';
+            document.getElementById('searchInput').value = '';
+            applyFilters();
+            setTimeout(() => fitAllMarkers(), 150);
+        }
+
+        function applyFilters() {
+            if (!currentUser) return;
+
+            const parityFilter = document.getElementById('filterParity').value;
+            const dayFilter = document.getElementById('filterDay').value;
+            const salesFilter = currentUser.role === 'sales' ? currentUser.username : document.getElementById('filterSales').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+            const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            const targetParity = parityFilter === 'CURRENT' ? currentCalendarInfo.parity : parityFilter;
+            const targetDay = dayFilter === 'TODAY' ? currentCalendarInfo.dayName : dayFilter;
+
+            const filtered = outlets.filter(o => {
+                // 1. Role / Sales Filter
+                if (salesFilter !== 'ALL' && o.salesUsername !== salesFilter) return false;
+
+                // 2. Siklus Minggu (Ganjil / Genap / Both)
+                if (targetParity !== 'ALL') {
+                    if (o.weekParity !== 'both' && o.weekParity !== targetParity) return false;
+                }
+
+                // 3. Hari Kunjungan (Senin - Minggu)
+                if (targetDay !== 'ALL') {
+                    if (o.visitDay !== targetDay) return false;
+                }
+
+                // 4. Status Kunjungan
+                if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
+
+                // 5. Pencarian teks (Kode Outlet, Nama Outlet, Alamat, PIC)
+                if (keyword) {
+                    const match = (o.code && o.code.toLowerCase().includes(keyword)) ||
+                                  o.name.toLowerCase().includes(keyword) ||
+                                  o.address.toLowerCase().includes(keyword) ||
+                                  o.owner.toLowerCase().includes(keyword);
+                    if (!match) return false;
+                }
+
+                return true;
+            });
+
+            // Urutkan berdasarkan Hari lalu Urutan Rute (1, 2, 3...)
+            const dayOrderMap = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6, 'Minggu': 7 };
+            filtered.sort((a, b) => {
+                if (a.salesUsername !== b.salesUsername) return a.salesUsername.localeCompare(b.salesUsername);
+                if (dayOrderMap[a.visitDay] !== dayOrderMap[b.visitDay]) return (dayOrderMap[a.visitDay] || 9) - (dayOrderMap[b.visitDay] || 9);
+                return (Number(a.routeOrder) || 99) - (Number(b.routeOrder) || 99);
+            });
+
+            updateKPI(filtered);
+            renderOutletList(filtered);
+            renderMapAndRoute(filtered, targetDay, salesFilter);
+        }
+
+        function updateKPI(filteredOutlets) {
+            const total = filteredOutlets.length;
+            const visited = filteredOutlets.filter(o => o.status === 'visited').length;
+            const remaining = total - visited;
+            const pct = total > 0 ? Math.round((visited / total) * 100) : 0;
+
+            const relevantLogs = currentUser.role === 'sales'
+                ? visitLogs.filter(l => l.salesUsername === currentUser.username)
+                : visitLogs;
+
+            document.getElementById('kpiTotal').textContent = total;
+            document.getElementById('kpiVisited').textContent = visited;
+            document.getElementById('kpiRemaining').textContent = remaining;
+            document.getElementById('kpiProgressCard').textContent = `${pct}%`;
+            document.getElementById('progressBarFill').style.width = `${pct}%`;
+            document.getElementById('kpiProgressText').textContent = `${pct}%`;
+            document.getElementById('logBadgeCount').textContent = relevantLogs.length;
+        }
+
+        /**
+         * RENDER DAFTAR OUTLET DI SIDEBAR DENGAN INFORMASI URUTAN RUTE & JARAK
+         */
+        function renderOutletList(data) {
+            const container = document.getElementById('outletListContainer');
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-9 px-4 bg-white rounded-2xl border border-dashed border-slate-200">
+                        <i class="fa-solid fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-xs sm:text-sm font-bold text-slate-700">Tidak ada jadwal rute pada filter ini</p>
+                        <p class="text-xs text-slate-400 mt-1">Coba ubah filter Hari atau pilih "Semua Siklus" untuk melihat jadwal lainnya.</p>
+                        <button onclick="resetQuickFilters()" class="mt-3 text-xs bg-blue-50 text-blue-600 font-semibold px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">Tampilkan Semua Jadwal</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = data.map((outlet, idx) => {
+                const salesObj = users.find(u => u.username === outlet.salesUsername);
+                const salesName = salesObj ? salesObj.name : outlet.salesUsername;
+                const parityBadge = getParityBadge(outlet.weekParity);
+                
+                // Hitung jarak dari titik sebelumnya jika satu sales & satu hari
+                let legDistanceHtml = '';
+                if (idx > 0 && data[idx - 1].salesUsername === outlet.salesUsername && data[idx - 1].visitDay === outlet.visitDay) {
+                    const distKm = calculateDistanceKm(data[idx - 1].lat, data[idx - 1].lng, outlet.lat, outlet.lng);
+                    legDistanceHtml = `<span class="text-[10px] text-indigo-600 font-semibold bg-indigo-50 px-1.5 py-0.5 rounded"><i class="fa-solid fa-arrow-down-long mr-0.5"></i> +${distKm.toFixed(1)} km dari Stop #${data[idx - 1].routeOrder}</span>`;
+                }
+
+                const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${outlet.lat},${outlet.lng}`;
+
+                return `
+                    <div onclick="focusOnOutlet('${outlet.id}')" class="bg-white p-3 rounded-xl border border-slate-200/90 hover:border-blue-400 hover:shadow-md transition cursor-pointer group">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <!-- Nomor Urut Rute -->
+                                <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-2xs" title="Urutan Kunjungan #${outlet.routeOrder}">
+                                    #${outlet.routeOrder}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[10px] font-mono font-bold bg-slate-800 text-white px-1.5 py-0.5 rounded shrink-0">${escapeHtml(outlet.code || 'OUT-000')}</span>
+                                        <h4 class="font-bold text-slate-800 text-xs sm:text-sm group-hover:text-blue-600 transition truncate">${escapeHtml(outlet.name)}</h4>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                        <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(outlet.visitDay)}</span>
+                                        ${parityBadge}
+                                        <span class="text-[11px] text-slate-500 truncate"><i class="fa-solid fa-user-tie text-slate-400 mr-0.5"></i> ${escapeHtml(salesName)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="shrink-0">${getStatusBadge(outlet.status)}</div>
+                        </div>
+
+                        <p class="text-[11px] text-slate-600 mt-2 line-clamp-1"><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i> ${escapeHtml(outlet.address)}</p>
+                        
+                        <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px]">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${legDistanceHtml || `<span class="font-mono text-[10px] text-slate-400">${Number(outlet.lat).toFixed(4)}, ${Number(outlet.lng).toFixed(4)}</span>`}
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                                <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded-lg font-semibold transition" title="Navigasi Google Maps">
+                                    <i class="fa-solid fa-diamond-turn-right"></i> Maps
+                                </a>
+                                <button onclick="openCheckinModal('${outlet.id}')" class="text-emerald-600 hover:bg-emerald-50 px-2 py-1 rounded-lg font-semibold transition">
+                                    <i class="fa-solid fa-check-circle"></i> Check-in
+                                </button>
+                                <button onclick="openDetailModal('${outlet.id}')" class="text-slate-600 hover:bg-slate-100 px-2 py-1 rounded-lg font-semibold transition">
+                                    Detail
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * RENDER MARKER & GARIS RUTE (POLYLINE BERURUTAN) DI PETA LEAFLET
+         */
+        function renderMapAndRoute(data, targetDay, salesFilter) {
+            markersLayer.clearLayers();
+            routePolylineLayer.clearLayers();
+            markerObjects = {};
+
+            const showRouteLine = document.getElementById('toggleRouteLine').checked;
+            let totalDistanceKm = 0;
+
+            // Kelompokkan rute per Sales + Hari agar garis polyline tidak menyilang antar hari/sales yang berbeda
+            const groupedRoutes = {};
+
+            data.forEach(outlet => {
+                const salesObj = users.find(u => u.username === outlet.salesUsername);
+                const salesName = salesObj ? salesObj.name : outlet.salesUsername;
+                const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${outlet.lat},${outlet.lng}`;
+
+                const marker = L.marker([outlet.lat, outlet.lng], {
+                    icon: createNumberedRouteMarker(outlet.status, outlet.routeOrder)
+                });
+
+                const popupHtml = `
+                    <div class="p-3.5 font-sans">
+                        <div class="flex items-center justify-between gap-1.5 mb-1">
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <span class="text-[10px] font-extrabold bg-indigo-600 text-white px-1.5 py-0.5 rounded-md">#${outlet.routeOrder}</span>
+                                <span class="text-[10px] font-mono font-bold bg-slate-800 text-white px-1.5 py-0.5 rounded-md">${escapeHtml(outlet.code || 'OUT-000')}</span>
+                                <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-md">${escapeHtml(outlet.visitDay).toUpperCase()}</span>
+                            </div>
+                            ${getStatusBadge(outlet.status)}
+                        </div>
+                        <h4 class="font-bold text-slate-900 text-sm mt-1.5 leading-snug">${escapeHtml(outlet.name)}</h4>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(outlet.address)}</p>
+
+                        <div class="bg-slate-50 p-2 rounded-lg border border-slate-100 text-[11px] space-y-1 my-2.5">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Sales PIC:</span>
+                                <span class="font-semibold text-slate-800">${escapeHtml(salesName)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Siklus Jadwal:</span>
+                                <span class="font-semibold text-indigo-700">${formatParityLabel(outlet.weekParity)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Koordinat:</span>
+                                <span class="font-mono text-slate-700">${Number(outlet.lat).toFixed(5)}, ${Number(outlet.lng).toFixed(5)}</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold py-1.5 px-2 rounded-lg transition text-center">
+                                <i class="fa-solid fa-diamond-turn-right"></i> G-Maps
+                            </a>
+                            <button onclick="openCheckinModal('${outlet.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold py-1.5 px-2 rounded-lg transition text-center">
+                                <i class="fa-solid fa-check"></i> Check-in
+                            </button>
+                            <button onclick="openDetailModal('${outlet.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1.5 px-2 rounded-lg transition text-center">
+                                Detail
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                marker.bindPopup(popupHtml);
+                marker.addTo(markersLayer);
+                markerObjects[outlet.id] = marker;
+
+                // Grouping untuk Polyline
+                const groupKey = `${outlet.salesUsername}_${outlet.visitDay}`;
+                if (!groupedRoutes[groupKey]) groupedRoutes[groupKey] = [];
+                groupedRoutes[groupKey].push(outlet);
+            });
+
+            // Gambar garis rute (Polyline) jika dicentang
+            const routeColors = ['#4f46e5', '#0284c7', '#7c3aed', '#0d9488'];
+            let colorIdx = 0;
+
+            Object.values(groupedRoutes).forEach(group => {
+                // Urutkan berdasarkan routeOrder
+                group.sort((a, b) => (Number(a.routeOrder) || 99) - (Number(b.routeOrder) || 99));
+
+                // Hitung total jarak berurutan
+                for (let i = 1; i < group.length; i++) {
+                    totalDistanceKm += calculateDistanceKm(group[i - 1].lat, group[i - 1].lng, group[i].lat, group[i].lng);
+                }
+
+                if (showRouteLine && group.length > 1) {
+                    const latlngs = group.map(item => [item.lat, item.lng]);
+                    const lineColor = routeColors[colorIdx % routeColors.length];
+                    colorIdx++;
+
+                    L.polyline(latlngs, {
+                        color: lineColor,
+                        weight: 4,
+                        opacity: 0.8,
+                        dashArray: '8, 8',
+                        lineJoin: 'round'
+                    }).addTo(routePolylineLayer);
+                }
+            });
+
+            // Update Banner Ringkasan Rute
+            const dayText = targetDay === 'ALL' ? 'Semua Hari' : `Hari ${targetDay}`;
+            document.getElementById('routeSummaryText').textContent = `${data.length} Outlet (${dayText})`;
+            document.getElementById('routeTotalDistance').textContent = `Est. Jarak: ${totalDistanceKm.toFixed(1)} km`;
+        }
+
+        /**
+         * RENDER RIWAYAT CHECK-IN
+         */
+        function renderVisitLogs() {
+            const container = document.getElementById('visitLogsContainer');
+            const filteredLogs = currentUser.role === 'sales'
+                ? visitLogs.filter(l => l.salesUsername === currentUser.username)
+                : visitLogs;
+
+            if (filteredLogs.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Belum ada riwayat check-in kunjungan.</p>`;
+                return;
+            }
+
+            container.innerHTML = filteredLogs.map(log => `
+                <div class="bg-white p-3 rounded-xl border border-slate-200/80 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-mono font-bold bg-slate-800 text-white px-1.5 py-0.5 rounded">${escapeHtml(log.outletCode || 'OUT-000')}</span>
+                                <h5 class="font-bold text-slate-800 text-xs sm:text-sm">${escapeHtml(log.outletName)}</h5>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-user text-slate-400 mr-1"></i> ${escapeHtml(log.salesName)} • <i class="fa-regular fa-clock ml-1 mr-0.5"></i> ${escapeHtml(log.timestamp)}</p>
+                        </div>
+                        ${getStatusBadge(log.status)}
+                    </div>
+                    <p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(log.notes)}</p>
+                    ${log.photoUrl ? `
+                        <div onclick="openPhotoLightbox('${log.id}')" class="relative group rounded-xl overflow-hidden border border-slate-200 cursor-pointer bg-slate-100">
+                            <img src="${log.photoUrl}" alt="Foto Absen ${escapeHtml(log.outletName)}" class="w-full h-36 object-cover group-hover:scale-[1.02] transition duration-300">
+                            <div class="absolute bottom-2 right-2 bg-slate-900/80 text-white text-[10px] font-semibold px-2 py-1 rounded-lg backdrop-blur-xs">
+                                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Perbesar Foto Absen
+                            </div>
+                        </div>
+                    ` : ''}
+                    <div class="flex items-center justify-between text-[11px] pt-1">
+                        <span class="text-emerald-600 font-medium"><i class="fa-solid fa-satellite-dish mr-1"></i> ${escapeHtml(log.gpsVerified || 'Terkonfirmasi')}</span>
+                        <span class="text-slate-400">ID: ${escapeHtml(log.id)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * MANAJEMEN AKUN SALES (KHUSUS ADMIN)
+         */
+        function renderUsersList() {
+            const container = document.getElementById('userListContainer');
+            container.innerHTML = users.map(u => {
+                const countOutlets = outlets.filter(o => o.salesUsername === u.username).length;
+                const isAdmin = u.role === 'admin';
+                return `
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl ${isAdmin ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'} font-bold text-xs flex items-center justify-center shrink-0">
+                                ${isAdmin ? 'ADM' : 'SLS'}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h5 class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(u.name)}</h5>
+                                    <span class="text-[10px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">@${escapeHtml(u.username)}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(u.area || 'Area Umum')} • <strong>${countOutlets} Outlet</strong></p>
+                            </div>
+                        </div>
+                        ${!isAdmin ? `
+                            <button onclick="deleteSalesUser('${escapeHtml(u.username)}')" class="text-rose-500 hover:bg-rose-50 p-2 rounded-lg text-xs transition" title="Hapus Akun Sales">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        ` : '<span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded">Master</span>'}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAddUserModal() {
+            document.getElementById('newUserName').value = '';
+            document.getElementById('newUserUsername').value = '';
+            document.getElementById('newUserPassword').value = 'sales123';
+            document.getElementById('newUserArea').value = '';
+            document.getElementById('userModal').classList.remove('hidden');
+        }
+
+        function closeAddUserModal() {
+            document.getElementById('userModal').classList.add('hidden');
+        }
+
+        function saveNewSalesUser(e) {
+            e.preventDefault();
+            const name = document.getElementById('newUserName').value.trim();
+            const username = document.getElementById('newUserUsername').value.trim().toLowerCase().replace(/\s+/g, '');
+            const password = document.getElementById('newUserPassword').value.trim();
+            const area = document.getElementById('newUserArea').value.trim();
+
+            if (users.some(u => u.username === username)) {
+                showToast('Username sudah digunakan, pilih username lain!', 'error');
+                return;
+            }
+
+            users.push({ username, password, role: 'sales', name, area });
+            saveAllStorage();
+            renderAll();
+            closeAddUserModal();
+            showToast(`Akun sales ${name} berhasil dibuat!`, 'success');
+        }
+
+        function deleteSalesUser(username) {
+            users = users.filter(u => u.username !== username);
+            saveAllStorage();
+            renderAll();
+            showToast('Akun sales dihapus.', 'info');
+        }
+
+        /**
+         * HELPER GENERATOR KODE OUTLET OTOMATIS BERURUTAN (OUT-XXX)
+         */
+        function getNextOutletCode() {
+            let maxNum = 0;
+            outlets.forEach(o => {
+                if (o.code) {
+                    const match = String(o.code).match(/(\d+)$/);
+                    if (match) {
+                        const num = parseInt(match[1], 10);
+                        if (num > maxNum) maxNum = num;
+                    }
+                }
+            });
+            return 'OUT-' + String(maxNum + 1).padStart(3, '0');
+        }
+
+        function generateAutoOutletCodeInput() {
+            document.getElementById('outletCode').value = getNextOutletCode();
+        }
+
+        /**
+         * MODAL TAMBAH / EDIT OUTLET (ADMIN)
+         */
+        function openAddOutletModal(outletId = null) {
+            if (currentUser.role !== 'admin') {
+                showToast('Hanya Admin yang dapat menambah atau mengubah master rute outlet.', 'error');
+                return;
+            }
+
+            const form = document.getElementById('outletForm');
+            form.reset();
+            document.getElementById('outletId').value = '';
+            populateSalesSelectors();
+
+            if (outletId) {
+                const outlet = outlets.find(o => o.id === outletId);
+                if (outlet) {
+                    document.getElementById('outletModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-blue-600"></i> Edit Outlet & Jadwal Rute';
+                    document.getElementById('outletId').value = outlet.id;
+                    document.getElementById('outletCode').value = outlet.code || getNextOutletCode();
+                    document.getElementById('outletName').value = outlet.name;
+                    document.getElementById('outletOwner').value = outlet.owner;
+                    document.getElementById('outletSalesUsername').value = outlet.salesUsername;
+                    document.getElementById('outletVisitDay').value = outlet.visitDay;
+                    document.getElementById('outletWeekParity').value = outlet.weekParity;
+                    document.getElementById('outletRouteOrder').value = outlet.routeOrder || 1;
+                    document.getElementById('outletStatus').value = outlet.status;
+                    document.getElementById('outletAddress').value = outlet.address;
+                    document.getElementById('outletLat').value = outlet.lat;
+                    document.getElementById('outletLng').value = outlet.lng;
+                }
+            } else {
+                document.getElementById('outletModalTitle').innerHTML = '<i class="fa-solid fa-store text-blue-600"></i> Tambah Outlet & Jadwal Rute';
+                document.getElementById('outletCode').value = getNextOutletCode();
+                const center = map.getCenter();
+                document.getElementById('outletLat').value = center.lat.toFixed(6);
+                document.getElementById('outletLng').value = center.lng.toFixed(6);
+                document.getElementById('outletVisitDay').value = currentCalendarInfo.dayName;
+            }
+
+            document.getElementById('outletModal').classList.remove('hidden');
+        }
+
+        function closeOutletModal() {
+            document.getElementById('outletModal').classList.add('hidden');
+        }
+
+        function getCurrentGPSForOutlet() {
+            if (!navigator.geolocation) {
+                showToast('GPS tidak didukung browser.', 'error');
+                return;
+            }
+            showToast('Mengambil posisi GPS...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    document.getElementById('outletLat').value = pos.coords.latitude.toFixed(6);
+                    document.getElementById('outletLng').value = pos.coords.longitude.toFixed(6);
+                    showToast('Koordinat GPS berhasil diisi!', 'success');
+                },
+                () => showToast('Gagal mengambil GPS. Gunakan tombol Pilih di Peta.', 'error'),
+                { enableHighAccuracy: true }
+            );
+        }
+
+        function startPickLocationFromMap() {
+            closeOutletModal();
+            isPickingLocation = true;
+            document.getElementById('pickLocationBanner').classList.remove('hidden');
+            document.getElementById('map').style.cursor = 'crosshair';
+        }
+
+        function cancelPickLocation() {
+            isPickingLocation = false;
+            document.getElementById('pickLocationBanner').classList.add('hidden');
+            document.getElementById('map').style.cursor = '';
+            document.getElementById('outletModal').classList.remove('hidden');
+        }
+
+        function saveOutlet(e) {
+            e.preventDefault();
+            const id = document.getElementById('outletId').value;
+            const code = document.getElementById('outletCode').value.trim().toUpperCase();
+            const name = document.getElementById('outletName').value.trim();
+            const owner = document.getElementById('outletOwner').value.trim();
+            const salesUsername = document.getElementById('outletSalesUsername').value;
+            const visitDay = document.getElementById('outletVisitDay').value;
+            const weekParity = document.getElementById('outletWeekParity').value;
+            const routeOrder = parseInt(document.getElementById('outletRouteOrder').value, 10) || 1;
+            const status = document.getElementById('outletStatus').value;
+            const address = document.getElementById('outletAddress').value.trim();
+            const lat = parseFloat(document.getElementById('outletLat').value);
+            const lng = parseFloat(document.getElementById('outletLng').value);
+
+            if (!code) {
+                showToast('Kode Outlet wajib diisi!', 'error');
+                return;
+            }
+
+            const isDuplicateCode = outlets.some(o => o.code && o.code.toUpperCase() === code && o.id !== id);
+            if (isDuplicateCode) {
+                showToast(`Kode Outlet "${code}" sudah digunakan oleh outlet lain!`, 'error');
+                return;
+            }
+
+            if (isNaN(lat) || isNaN(lng)) {
+                showToast('Koordinat Latitude & Longitude tidak valid.', 'error');
+                return;
+            }
+
+            if (id) {
+                const idx = outlets.findIndex(o => o.id === id);
+                if (idx !== -1) {
+                    outlets[idx] = { ...outlets[idx], code, name, owner, salesUsername, visitDay, weekParity, routeOrder, status, address, lat, lng };
+                    showToast(`Outlet ${code} & rute berhasil diperbarui!`, 'success');
+                }
+            } else {
+                const newOutlet = {
+                    id: 'OUT-' + Date.now().toString().slice(-4),
+                    code, name, owner, salesUsername, visitDay, weekParity, routeOrder, status, address, lat, lng,
+                    lastVisit: status === 'visited' ? getCurrentTimestamp() : '-',
+                    lastNotes: 'Outlet baru ditambahkan oleh Admin.'
+                };
+                outlets.push(newOutlet);
+                showToast(`Outlet baru (${code}) berhasil ditambahkan!`, 'success');
+            }
+
+            saveAllStorage();
+            renderAll();
+            closeOutletModal();
+        }
+
+        /**
+         * MODAL CHECK-IN KUNJUNGAN (ADMIN & SALES)
+         */
+        function openCheckinModal(preselectedOutletId = null) {
+            const availableOutlets = currentUser.role === 'sales'
+                ? outlets.filter(o => o.salesUsername === currentUser.username)
+                : outlets;
+
+            if (availableOutlets.length === 0) {
+                showToast('Tidak ada outlet yang ditugaskan kepada Anda.', 'error');
+                return;
+            }
+
+            const select = document.getElementById('checkinOutletId');
+            select.innerHTML = availableOutlets.map(o => `<option value="${o.id}">[#${o.routeOrder} • ${escapeHtml(o.code || 'OUT-000')} - ${o.visitDay}] ${escapeHtml(o.name)}</option>`).join('');
+
+            if (preselectedOutletId && availableOutlets.some(o => o.id === preselectedOutletId)) {
+                select.value = preselectedOutletId;
+            }
+
+            document.getElementById('checkinNotes').value = '';
+            activeCheckinCoords = null;
+            clearCheckinPhoto();
+            document.getElementById('checkinGpsInfo').textContent = 'Menggunakan titik koordinat outlet';
+
+            onCheckinOutletChange();
+            document.getElementById('checkinModal').classList.remove('hidden');
+        }
+
+        function closeCheckinModal() {
+            document.getElementById('checkinModal').classList.add('hidden');
+        }
+
+        function handleCheckinPhotoChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('File harus berupa gambar/foto!', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Kompresi gambar ke lebar maks 800px agar hemat memori LocalStorage
+                    const maxWidth = 800;
+                    const scale = Math.min(1, maxWidth / img.width);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    activeCheckinPhotoData = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('checkinPhotoPreview').src = activeCheckinPhotoData;
+                    document.getElementById('checkinPhotoWatermark').innerHTML = `<i class="fa-solid fa-clock mr-1"></i>${getCurrentTimestamp()}`;
+                    document.getElementById('checkinPhotoDropzone').classList.add('hidden');
+                    document.getElementById('checkinPhotoPreviewWrapper').classList.remove('hidden');
+                    document.getElementById('btnRemoveCheckinPhoto').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCheckinPhoto() {
+            activeCheckinPhotoData = null;
+            const input = document.getElementById('checkinPhotoInput');
+            if (input) input.value = '';
+            document.getElementById('checkinPhotoPreview').src = '';
+            document.getElementById('checkinPhotoDropzone').classList.remove('hidden');
+            document.getElementById('checkinPhotoPreviewWrapper').classList.add('hidden');
+            document.getElementById('btnRemoveCheckinPhoto').classList.add('hidden');
+        }
+
+        function openPhotoLightbox(logId) {
+            const log = visitLogs.find(l => l.id === logId);
+            if (!log || !log.photoUrl) return;
+            document.getElementById('lightboxTitle').textContent = `${log.outletCode || 'OUT-000'} • ${log.outletName}`;
+            document.getElementById('lightboxSubtitle').textContent = `Sales: ${log.salesName} • ${log.timestamp} (${log.gpsVerified || 'GPS Terverifikasi'})`;
+            document.getElementById('lightboxImage').src = log.photoUrl;
+            document.getElementById('photoLightboxModal').classList.remove('hidden');
+        }
+
+        function closePhotoLightbox() {
+            document.getElementById('photoLightboxModal').classList.add('hidden');
+        }
+
+        function onCheckinOutletChange() {
+            const outletId = document.getElementById('checkinOutletId').value;
+            const outlet = outlets.find(o => o.id === outletId);
+            if (outlet) {
+                const salesObj = users.find(u => u.username === outlet.salesUsername);
+                document.getElementById('checkinSalesName').value = salesObj ? salesObj.name : outlet.salesUsername;
+            }
+        }
+
+        function verifyCheckinGPS() {
+            if (!navigator.geolocation) {
+                showToast('Browser tidak mendukung GPS.', 'error');
+                return;
+            }
+            const infoEl = document.getElementById('checkinGpsInfo');
+            infoEl.textContent = 'Mendeteksi lokasi GPS perangkat...';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const outletId = document.getElementById('checkinOutletId').value;
+                    const outlet = outlets.find(o => o.id === outletId);
+                    const { latitude, longitude } = pos.coords;
+
+                    if (outlet) {
+                        const distMeters = Math.round(calculateDistanceKm(latitude, longitude, outlet.lat, outlet.lng) * 1000);
+                        activeCheckinCoords = `GPS Aktual (${distMeters}m dari outlet)`;
+                        infoEl.textContent = `${latitude.toFixed(5)}, ${longitude.toFixed(5)} • Jarak: ${distMeters}m`;
+                    }
+                    showToast('Koordinat GPS terverifikasi!', 'success');
+                },
+                () => {
+                    infoEl.textContent = 'GPS tidak aktif (Menggunakan titik outlet)';
+                    showToast('Izin GPS ditolak, memakai titik koordinat outlet.', 'info');
+                },
+                { enableHighAccuracy: true }
+            );
+        }
+
+        function submitCheckin(e) {
+            e.preventDefault();
+            const outletId = document.getElementById('checkinOutletId').value;
+            const status = document.getElementById('checkinStatus').value;
+            const notes = document.getElementById('checkinNotes').value.trim();
+
+            if (!activeCheckinPhotoData) {
+                showToast('Harap ambil atau unggah foto absen di outlet terlebih dahulu!', 'error');
+                return;
+            }
+
+            const now = getCurrentTimestamp();
+
+            const idx = outlets.findIndex(o => o.id === outletId);
+            if (idx === -1) return;
+
+            outlets[idx].status = status;
+            outlets[idx].lastVisit = now;
+            outlets[idx].lastNotes = notes;
+
+            const salesObj = users.find(u => u.username === outlets[idx].salesUsername);
+            const salesName = salesObj ? salesObj.name : outlets[idx].salesUsername;
+
+            visitLogs.unshift({
+                id: 'LOG-' + Date.now().toString().slice(-5),
+                outletId,
+                outletCode: outlets[idx].code || 'OUT-000',
+                outletName: outlets[idx].name,
+                salesUsername: outlets[idx].salesUsername,
+                salesName,
+                status,
+                timestamp: now,
+                notes,
+                photoUrl: activeCheckinPhotoData,
+                gpsVerified: activeCheckinCoords || 'Terverifikasi di Titik Outlet'
+            });
+
+            saveAllStorage();
+            renderAll();
+            closeCheckinModal();
+            focusOnOutlet(outletId);
+            showToast(`Check-in & foto absen di ${outlets[idx].name} tersimpan!`, 'success');
+        }
+
+        /**
+         * MODAL DETAIL OUTLET
+         */
+        function openDetailModal(outletId) {
+            const outlet = outlets.find(o => o.id === outletId);
+            if (!outlet) return;
+
+            const salesObj = users.find(u => u.username === outlet.salesUsername);
+            const salesName = salesObj ? salesObj.name : outlet.salesUsername;
+            const outletHistory = visitLogs.filter(l => l.outletId === outletId);
+            const isAdmin = currentUser.role === 'admin';
+            const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${outlet.lat},${outlet.lng}`;
+
+            document.getElementById('detailModalBody').innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[11px] font-extrabold bg-indigo-600 text-white px-2 py-0.5 rounded">RUTE #${outlet.routeOrder}</span>
+                            <span class="text-[11px] font-mono font-bold bg-slate-800 text-white px-2 py-0.5 rounded">${escapeHtml(outlet.code || 'OUT-000')}</span>
+                            <span class="text-xs font-bold text-slate-700">${escapeHtml(outlet.visitDay)}</span>
+                            ${getParityBadge(outlet.weekParity)}
+                        </div>
+                        <h4 class="text-base sm:text-lg font-bold text-slate-900 mt-1.5">${escapeHtml(outlet.name)}</h4>
+                        <p class="text-xs text-slate-500">Pemilik/PIC: <strong class="text-slate-700">${escapeHtml(outlet.owner)}</strong></p>
+                    </div>
+                    ${getStatusBadge(outlet.status)}
+                </div>
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Kode Outlet:</span>
+                        <span class="font-mono font-bold text-slate-900">${escapeHtml(outlet.code || 'OUT-000')}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Sales PIC:</span>
+                        <span class="font-semibold text-slate-800">${escapeHtml(salesName)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Koordinat GPS:</span>
+                        <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="font-mono text-blue-600 hover:underline font-semibold">${outlet.lat}, ${outlet.lng} <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Kunjungan Terakhir:</span>
+                        <span class="font-medium text-slate-800">${escapeHtml(outlet.lastVisit || '-')}</span>
+                    </div>
+                    <div class="pt-1 border-t border-slate-200/70">
+                        <span class="text-slate-500 block mb-0.5">Alamat:</span>
+                        <span class="text-slate-800">${escapeHtml(outlet.address)}</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h5 class="text-xs font-bold text-slate-700 mb-2">Riwayat Kunjungan (${outletHistory.length})</h5>
+                    <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                        ${outletHistory.length > 0 ? outletHistory.map(h => `
+                            <div class="p-2.5 rounded-lg border border-slate-100 bg-slate-50/70 text-xs space-y-1.5">
+                                <div class="flex justify-between text-[11px] text-slate-500">
+                                    <span>${escapeHtml(h.timestamp)} • ${escapeHtml(h.salesName)}</span>
+                                    <span class="text-emerald-600 font-medium">${escapeHtml(h.gpsVerified || '')}</span>
+                                </div>
+                                <p class="text-slate-700">${escapeHtml(h.notes)}</p>
+                                ${h.photoUrl ? `
+                                    <div onclick="openPhotoLightbox('${h.id}')" class="inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-blue-400 rounded-lg p-1.5 cursor-pointer transition">
+                                        <img src="${h.photoUrl}" alt="Foto Absen" class="w-10 h-10 rounded object-cover">
+                                        <span class="text-[11px] font-semibold text-blue-600 pr-1"><i class="fa-solid fa-image mr-1"></i>Lihat Foto Absen</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `).join('') : '<p class="text-xs text-slate-400 italic">Belum ada riwayat check-in.</p>'}
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap justify-between gap-2">
+                    ${isAdmin ? `
+                        <button onclick="confirmDeleteOutlet('${outlet.id}')" class="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Hapus
+                        </button>
+                    ` : '<div></div>'}
+                    <div class="flex gap-2">
+                        ${isAdmin ? `
+                            <button onclick="closeDetailModal(); openAddOutletModal('${outlet.id}')" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                                <i class="fa-solid fa-pen mr-1"></i> Edit Rute
+                            </button>
+                        ` : ''}
+                        <button onclick="closeDetailModal(); openCheckinModal('${outlet.id}')" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition">
+                            <i class="fa-solid fa-location-check mr-1"></i> Check-in
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        function confirmDeleteOutlet(outletId) {
+            closeDetailModal();
+            document.getElementById('confirmTitle').textContent = 'Hapus Titik Outlet?';
+            document.getElementById('confirmMessage').textContent = 'Outlet akan dihapus dari peta dan jadwal rute.';
+            document.getElementById('confirmActionBtn').onclick = function() {
+                outlets = outlets.filter(o => o.id !== outletId);
+                saveAllStorage();
+                renderAll();
+                closeConfirmModal();
+                showToast('Outlet berhasil dihapus.', 'info');
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        /**
+         * INTERAKSI PETA & TAB SIDEBAR
+         */
+        function focusOnOutlet(outletId) {
+            const outlet = outlets.find(o => o.id === outletId);
+            if (!outlet) return;
+            map.flyTo([outlet.lat, outlet.lng], 15, { duration: 1.0 });
+            setTimeout(() => {
+                if (markerObjects[outletId]) markerObjects[outletId].openPopup();
+            }, 450);
+        }
+
+        function fitAllMarkers() {
+            const layers = markersLayer.getLayers();
+            if (layers.length > 0) {
+                const group = L.featureGroup(layers);
+                map.fitBounds(group.getBounds(), { padding: [45, 45], maxZoom: 15 });
+            }
+        }
+
+        function locateUserOnMap() {
+            if (!navigator.geolocation) {
+                showToast('Browser tidak mendukung Geolocation GPS.', 'error');
+                return;
+            }
+            showToast('Mencari lokasi GPS Anda...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords;
+                    if (userLocationMarker) map.removeLayer(userLocationMarker);
+                    userLocationMarker = L.circleMarker([latitude, longitude], {
+                        radius: 9, fillColor: '#2563eb', color: '#ffffff', weight: 3, opacity: 1, fillOpacity: 0.9
+                    }).addTo(map).bindPopup('<b>Posisi GPS Anda</b>').openPopup();
+                    map.flyTo([latitude, longitude], 15);
+                    showToast('Lokasi GPS ditemukan!', 'success');
+                },
+                () => showToast('Gagal mengakses GPS perangkat.', 'error'),
+                { enableHighAccuracy: true }
+            );
+        }
+
+        function switchSidebarTab(tab) {
+            const tabs = ['outlets', 'logs', 'users'];
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+                const view = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
+                if (!btn || !view) return;
+
+                if (t === tab) {
+                    btn.classList.add('border-blue-600', 'text-blue-600', 'font-bold');
+                    btn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+                    view.classList.remove('hidden');
+                    view.classList.add('flex');
+                } else {
+                    btn.classList.remove('border-blue-600', 'text-blue-600', 'font-bold');
+                    btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+                    view.classList.add('hidden');
+                    view.classList.remove('flex');
+                }
+            });
+        }
+
+        function toggleActionMenu() {
+            document.getElementById('actionMenu').classList.toggle('hidden');
+        }
+
+        function openResetConfirmModal() {
+            document.getElementById('actionMenu').classList.add('hidden');
+            document.getElementById('confirmTitle').textContent = 'Reset Data Demo?';
+            document.getElementById('confirmMessage').textContent = 'Semua data outlet, jadwal rute, dan riwayat check-in akan dikembalikan ke data awal.';
+            document.getElementById('confirmActionBtn').onclick = function() {
+                localStorage.removeItem(STORAGE_KEYS.USERS);
+                localStorage.removeItem(STORAGE_KEYS.OUTLETS);
+                localStorage.removeItem(STORAGE_KEYS.LOGS);
+                loadAllStorage();
+                renderAll();
+                fitAllMarkers();
+                closeConfirmModal();
+                showToast('Data demo berhasil di-reset!', 'success');
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        /**
+         * EXPORT CSV & JSON
+         */
+        function exportToCSV() {
+            document.getElementById('actionMenu').classList.add('hidden');
+            const targetOutlets = currentUser.role === 'sales'
+                ? outlets.filter(o => o.salesUsername === currentUser.username)
+                : outlets;
+
+            const headers = ['Kode Outlet', 'Urutan', 'Nama Outlet', 'Alamat', 'Sales', 'Hari', 'Siklus Minggu', 'Latitude', 'Longitude', 'Status', 'Waktu Kunjungan'];
+            const rows = targetOutlets.map(o => [
+                `"${(o.code || 'OUT-000').replace(/"/g, '""')}"`,
+                o.routeOrder,
+                `"${o.name.replace(/"/g, '""')}"`,
+                `"${o.address.replace(/"/g, '""')}"`,
+                o.salesUsername,
+                o.visitDay,
+                `"${formatParityLabel(o.weekParity)}"`,
+                o.lat,
+                o.lng,
+                o.status,
+                `"${o.lastVisit || '-'}"`
+            ]);
+
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            downloadFile(csvContent, `Rute_SalesTrack_${currentUser.username}_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+            showToast('File CSV berhasil diunduh!', 'success');
+        }
+
+        function exportToJSON() {
+            document.getElementById('actionMenu').classList.add('hidden');
+            const payload = { exportedBy: currentUser.username, exportedAt: new Date().toISOString(), outlets, visitLogs };
+            downloadFile(JSON.stringify(payload, null, 2), `Backup_SalesTrack_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+            showToast('Backup JSON berhasil diunduh!', 'success');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * HELPER UTILITIES (BADGES, HAVERSINE KM, TIMESTAMP, TOAST)
+         */
+        function getStatusBadge(status) {
+            if (status === 'visited') {
+                return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Dikunjungi</span>';
+            }
+            if (status === 'scheduled') {
+                return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Terjadwal</span>';
+            }
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Belum</span>';
+        }
+
+        function getParityBadge(parity) {
+            if (parity === 'odd') {
+                return '<span class="text-[10px] font-bold bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">Mgg Ganjil</span>';
+            }
+            if (parity === 'even') {
+                return '<span class="text-[10px] font-bold bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded">Mgg Genap</span>';
+            }
+            return '<span class="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">Tiap Minggu</span>';
+        }
+
+        function formatParityLabel(parity) {
+            if (parity === 'odd') return 'Minggu Ganjil (W1, W3...)';
+            if (parity === 'even') return 'Minggu Genap (W2, W4...)';
+            return 'Setiap Minggu (Ganjil & Genap)';
+        }
+
+        function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371; // km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        function getCurrentTimestamp() {
+            const now = new Date();
+            const pad = n => n.toString().padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            let bgClass = 'bg-slate-900 text-white';
+            let icon = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
+
+            if (type === 'success') {
+                bgClass = 'bg-emerald-900 text-white border border-emerald-700';
+                icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-900 text-white border border-rose-700';
+                icon = '<i class="fa-solid fa-circle-exclamation text-rose-400"></i>';
+            }
+
+            toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `${icon} <span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
